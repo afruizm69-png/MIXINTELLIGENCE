@@ -1,0 +1,40 @@
+name: Build MIX INTELLIGENCE (Windows)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar (descarga JUCE 8 automaticamente)
+        run: cmake -B build-win -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar
+        run: cmake --build build-win --config Release --target MixIntelligence_Standalone MixIntelligence_VST3 mi_core_tests -- /m
+
+      - name: Tests del nucleo DSP
+        run: ctest --test-dir build-win -C Release --output-on-failure
+
+      - name: Preparar dist
+        shell: pwsh
+        run: |
+          $art = "build-win/MixIntelligence_artefacts/Release"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "$art/Standalone/MIX INTELLIGENCE.exe" dist/
+          Copy-Item -Recurse "$art/VST3/MIX INTELLIGENCE.vst3" dist/
+
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\MixIntelligence.iss
+
+      - name: Publicar
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIX-INTELLIGENCE-Windows-x64
+          path: dist/
