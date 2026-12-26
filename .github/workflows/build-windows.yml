@@ -8,10 +8,10 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Configurar (descarga JUCE 8 automaticamente)
-        run: cmake -B build-win -G "Visual Studio 17 2022" -A x64
+        run: cmake -B build-win -A x64
 
       - name: Compilar
         run: cmake --build build-win --config Release --target MixIntelligence_Standalone MixIntelligence_VST3 mi_core_tests -- /m
